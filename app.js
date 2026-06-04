@@ -1,5 +1,9 @@
 const STORAGE_KEY = "rice-field-records-v1";
 const DRAFT_STORAGE_KEY = "rice-field-record-drafts-v1";
+const SUPABASE_URL = "https://tamqxznumrkzwyhxfqfm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qGFjo7L2Lx-Z5_ZehGbhRQ_Qe_eTZ0b";
+const SUPABASE_TABLE = "rice_app_state";
+const CLOUD_STATE_ID = "main";
 
 const stages = ["育秧期", "返青期", "分蘖期", "拔节期", "孕穗期", "抽穗期", "灌浆期", "成熟期"];
 
@@ -17,10 +21,13 @@ const fieldDataset = window.RICE_FIELD_DATA || {
   fields: [],
 };
 
-const state = normalizeState(loadState());
+let state = normalizeState(loadState());
 let fieldMap;
 let fullMapViewBox = "0 0 1200 780";
 const mapLayers = new Map();
+let cloudReady = false;
+let cloudSaveTimer;
+let applyingCloudState = false;
 
 const els = {
   baseName: document.querySelector("#baseName"),
@@ -65,6 +72,7 @@ const els = {
   fieldMap: document.querySelector("#fieldMap"),
   fitMapButton: document.querySelector("#fitMapButton"),
   exportButton: document.querySelector("#exportButton"),
+  syncStatus: document.querySelector("#syncStatus"),
 };
 
 init();
@@ -78,6 +86,7 @@ function init() {
   bindEvents();
   initMap();
   saveState();
+  loadCloudState();
 }
 
 function loadState() {
@@ -167,6 +176,94 @@ function withFieldIds(item, fallbackFieldId) {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  if (cloudReady && !applyingCloudState) scheduleCloudSave();
+}
+
+async function loadCloudState() {
+  updateSyncStatus("连接云端中", "pending");
+
+  try {
+    const rows = await supabaseRequest(`${SUPABASE_TABLE}?id=eq.${encodeURIComponent(CLOUD_STATE_ID)}&select=payload,updated_at`);
+    cloudReady = true;
+
+    if (rows?.[0]?.payload) {
+      applyingCloudState = true;
+      state = normalizeState(rows[0].payload);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      hydrateBaseForm();
+      render();
+      rebuildMap();
+      applyingCloudState = false;
+      updateSyncStatus(`已连接云端 ${formatDateTime(rows[0].updated_at)}`, "ok");
+      return;
+    }
+
+    await saveCloudStateNow();
+  } catch (error) {
+    cloudReady = false;
+    applyingCloudState = false;
+    console.error(error);
+    const message = String(error.message || error);
+    updateSyncStatus(message.includes(SUPABASE_TABLE)
+      ? "未找到云端表，请先运行 SQL"
+      : "云端未连接，本地保存中", "error");
+  }
+}
+
+function scheduleCloudSave() {
+  clearTimeout(cloudSaveTimer);
+  updateSyncStatus("同步中", "pending");
+  cloudSaveTimer = setTimeout(() => {
+    saveCloudStateNow().catch((error) => {
+      console.error(error);
+      updateSyncStatus("云端同步失败，本地已保存", "error");
+    });
+  }, 700);
+}
+
+async function saveCloudStateNow() {
+  if (!cloudReady) return;
+
+  const rows = await supabaseRequest(`${SUPABASE_TABLE}?on_conflict=id`, {
+    method: "POST",
+    headers: {
+      Prefer: "resolution=merge-duplicates,return=representation",
+    },
+    body: JSON.stringify({
+      id: CLOUD_STATE_ID,
+      payload: state,
+      updated_at: new Date().toISOString(),
+    }),
+  });
+  updateSyncStatus(`已同步云端 ${formatDateTime(rows?.[0]?.updated_at)}`, "ok");
+}
+
+async function supabaseRequest(path, options = {}) {
+  const response = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method: options.method || "GET",
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: `Bearer ${SUPABASE_KEY}`,
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+    body: options.body,
+  });
+
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error(detail || `Supabase request failed: ${response.status}`);
+  }
+
+  if (response.status === 204) return null;
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+function updateSyncStatus(text, status = "pending") {
+  if (!els.syncStatus) return;
+  els.syncStatus.textContent = text;
+  els.syncStatus.dataset.status = status;
 }
 
 function bindEvents() {
@@ -689,6 +786,14 @@ function initMap() {
   renderMapSelection();
 }
 
+function rebuildMap() {
+  if (!els.fieldMap) return;
+  fieldMap = null;
+  mapLayers.clear();
+  els.fieldMap.innerHTML = "";
+  initMap();
+}
+
 function renderMapSelection() {
   if (!fieldMap) return;
 
@@ -909,6 +1014,18 @@ function formatDate(value) {
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
+  }).format(date);
+}
+
+function formatDateTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
   }).format(date);
 }
 

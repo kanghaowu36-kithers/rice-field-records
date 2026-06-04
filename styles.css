@@ -358,6 +358,36 @@ textarea:focus {
   font-size: clamp(26px, 4vw, 38px);
 }
 
+.sync-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  margin-top: 8px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sync-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--yellow);
+}
+
+.sync-status[data-status="ok"]::before {
+  background: var(--green);
+}
+
+.sync-status[data-status="error"]::before {
+  background: var(--red);
+}
+
 .icon-button,
 .primary-button,
 .secondary-button,

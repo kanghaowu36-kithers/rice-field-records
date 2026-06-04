@@ -10,6 +10,7 @@
 ├── styles.css       # 页面样式
 ├── app.js           # 交互逻辑和本地数据存储
 ├── fields-data.js   # 由 KML 整理出的地块数据
+├── supabase-schema.sql # Supabase 建表和权限 SQL
 ├── README.md        # 项目说明
 └── .gitignore       # Git 忽略规则
 ```
@@ -31,9 +32,15 @@ http://127.0.0.1:4173/
 ## 数据说明
 
 - 地块基础数据来自 `fields-data.js`。
-- 农事记录、生长观察和图片档案默认保存在当前浏览器的 `localStorage` 中。
+- 农事记录、生长观察和图片档案会优先同步到 Supabase 的 `rice_app_state` 表。
+- 如果 Supabase 暂时不可用，数据会先保存在当前浏览器的 `localStorage` 中。
 - 通过“导出”按钮可以导出当前记录数据。
-- 如果部署到 GitHub Pages，页面可以访问，但不同人员填写的数据不会自动汇总到同一个数据库。
+
+## Supabase 后台数据库
+
+第一次使用前，在 Supabase 项目的 `SQL Editor` 中运行 `supabase-schema.sql`。
+
+当前前端使用的是 Supabase publishable key，只适合配合 Row Level Security (RLS) policy 在浏览器中公开使用。不要把 secret key 或 database password 写进网页。
 
 ## 上传到 GitHub
 
