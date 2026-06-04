@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>优质稻项目农事记录</title>
+    <link rel="stylesheet" href="styles.css?v=4">
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar" aria-label="稻田概览">
+        <div class="brand">
+          <div>
+            <h1>优质稻项目农事记录</h1>
+          </div>
+        </div>
+
+        <section class="field-card" aria-labelledby="fieldTitle">
+          <label for="baseName">基地名称</label>
+          <input id="baseName" type="text" value="示范基地">
+
+          <div class="field-grid">
+            <label>
+              品种
+              <input id="projectVariety" type="text" placeholder="如南粳 9108">
+            </label>
+          </div>
+          <div class="overview-grid">
+            <article>
+              <span id="totalArea">0 亩</span>
+              <small>一览总面积</small>
+            </article>
+          </div>
+          <div id="fieldList" class="field-list"></div>
+        </section>
+
+        <section class="stats" aria-label="统计">
+          <article>
+            <span id="fieldCount">0</span>
+            <small>田块数量</small>
+          </article>
+          <article>
+            <span id="fertilizerCount">0</span>
+            <small>施肥记录</small>
+          </article>
+          <article>
+            <span id="pesticideCount">0</span>
+            <small>打药记录</small>
+          </article>
+          <article>
+            <span id="photoCount">0</span>
+            <small>田间图片</small>
+          </article>
+        </section>
+
+        <section class="stage-card" aria-labelledby="stageTitle">
+          <div class="section-heading">
+            <h2 id="stageTitle">生育期跟踪</h2>
+            <span id="stagePercent">0%</span>
+          </div>
+          <div class="progress" aria-hidden="true"><span id="stageProgress"></span></div>
+          <div id="stageSteps" class="stage-steps"></div>
+        </section>
+      </aside>
+
+      <section class="workspace" aria-label="农事记录工作台">
+        <div class="topbar">
+          <div>
+            <p class="eyebrow">今日工作台</p>
+            <h2 id="dashboardTitle">示范基地</h2>
+          </div>
+          <button id="exportButton" class="icon-button" type="button" title="导出记录">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 19h14"/></svg>
+            <span>导出</span>
+          </button>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="记录类型">
+          <button class="tab is-active" type="button" data-tab="activity">农事记录</button>
+          <button class="tab" type="button" data-tab="growth">生长观察</button>
+          <button class="tab" type="button" data-tab="gallery">图片档案</button>
+          <button class="tab" type="button" data-tab="map">地块地图</button>
+        </div>
+
+        <div class="filter-bar">
+          <label>
+            展示田块
+            <select id="fieldFilter"></select>
+          </label>
+          <span id="filterSummary" class="filter-summary"></span>
+        </div>
+
+        <section id="activityPanel" class="panel is-active">
+          <form id="activityForm" class="record-form">
+            <fieldset class="field-picker wide">
+              <legend>涉及田块</legend>
+              <div id="activityFieldPicker" class="field-picker-options"></div>
+            </fieldset>
+            <label>
+              类型
+              <select id="activityType">
+                <option value="fertilizer">施肥</option>
+                <option value="pesticide">打药</option>
+                <option value="seedling">育秧</option>
+                <option value="transplanting">插秧</option>
+                <option value="harvest">采收</option>
+              </select>
+            </label>
+            <label>
+              开始日期
+              <input id="activityStartDate" type="date" required>
+            </label>
+            <label>
+              结束日期
+              <input id="activityEndDate" type="date">
+            </label>
+            <label>
+              物料/药剂
+              <input id="material" type="text" placeholder="如尿素、复合肥、杀虫剂">
+            </label>
+            <label>
+              用量
+              <input id="dosage" type="text" placeholder="如 15 kg/亩、80 ml/亩">
+            </label>
+            <label class="wide">
+              备注
+              <textarea id="activityNote" rows="3" placeholder="记录天气、操作人员、田间情况"></textarea>
+            </label>
+            <button class="primary-button" type="submit">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              新增农事记录
+            </button>
+          </form>
+          <div id="activityList" class="record-list"></div>
+        </section>
+
+        <section id="growthPanel" class="panel">
+          <form id="growthForm" class="record-form">
+            <fieldset class="field-picker wide">
+              <legend>观察田块</legend>
+              <div id="growthFieldPicker" class="field-picker-options"></div>
+            </fieldset>
+            <label>
+              生育阶段
+              <select id="growthStage"></select>
+            </label>
+            <label>
+              开始日期
+              <input id="growthStartDate" type="date" required>
+            </label>
+            <label>
+              结束日期
+              <input id="growthEndDate" type="date">
+            </label>
+            <label>
+              株高
+              <input id="plantHeight" type="number" min="0" step="0.1" placeholder="cm">
+            </label>
+            <label>
+              叶色
+              <select id="leafColor">
+                <option>深绿</option>
+                <option>正常绿</option>
+                <option>偏黄</option>
+                <option>发红</option>
+              </select>
+            </label>
+            <label class="wide">
+              长势描述
+              <textarea id="growthNote" rows="3" placeholder="记录分蘖、抽穗、病虫草害、倒伏风险等"></textarea>
+            </label>
+            <button class="primary-button" type="submit">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              新增观察
+            </button>
+          </form>
+          <div id="growthList" class="record-list"></div>
+        </section>
+
+        <section id="galleryPanel" class="panel">
+          <form id="photoForm" class="photo-form">
+            <fieldset class="field-picker wide">
+              <legend>图片田块</legend>
+              <div id="photoFieldPicker" class="field-picker-options"></div>
+            </fieldset>
+            <label class="upload-box" for="photoInput">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l4-4 4 4 3-3 5 5M5 5h14v14H5zM15 9h.01"/></svg>
+              <span>选择田间图片</span>
+              <input id="photoInput" type="file" accept="image/*" multiple>
+            </label>
+            <label>
+              图片说明
+              <input id="photoNote" type="text" placeholder="如分蘖情况、病斑位置、田面水层">
+            </label>
+            <label>
+              开始日期
+              <input id="photoStartDate" type="date">
+            </label>
+            <label>
+              结束日期
+              <input id="photoEndDate" type="date">
+            </label>
+            <button class="primary-button" type="submit">保存图片</button>
+          </form>
+          <div id="gallery" class="gallery"></div>
+        </section>
+
+        <section id="mapPanel" class="panel">
+          <div class="map-toolbar">
+            <div>
+              <p class="eyebrow">KML 边界图</p>
+              <h3>26年地块</h3>
+            </div>
+            <button id="fitMapButton" class="icon-button" type="button">查看全部地块</button>
+          </div>
+          <div id="fieldMap" class="field-map" aria-label="地块卫星地图"></div>
+          <p class="map-note">地块边界来自你提供的 KML 文件；如需叠加 Google Earth 原始卫星影像，需要提供导出的截图或接入地图影像服务。</p>
+        </section>
+      </section>
+    </main>
+
+    <script src="fields-data.js?v=1"></script>
+    <script src="app.js?v=4"></script>
+  </body>
+</html>
